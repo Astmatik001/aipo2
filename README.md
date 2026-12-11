@@ -13,7 +13,10 @@ schedule = scheduler.schedule_report(
 )
 
 scheduler.run_due()          # executes every schedule that is due now
-scheduler.list_schedules()   # active + executed schedules
+scheduler.list_schedules()   # active + cancelled + executed schedules
+
+scheduler.cancel(schedule.id, reason="client opted out")
+scheduler.list_schedules("cancelled")
 ```
 
 ## Design notes
@@ -24,6 +27,11 @@ scheduler.list_schedules()   # active + executed schedules
 * **One-shot delivery** — a schedule moves from `active` to `executed` the
   first time its cron expression matches, so a delivery is never sent
   twice for the same schedule.
+* **Cancellation** — `cancel()` moves an `active` schedule to `cancelled`,
+  records `cancelled_at` and an optional `reason` (max 500 chars). The
+  operation is idempotent, so the original audit trail is never
+  overwritten. Executed schedules cannot be cancelled, and `run_due()`
+  skips cancelled schedules entirely.
 * **Deterministic tests** — time and ids are injected, so the test suite
   never depends on wall-clock time.
 

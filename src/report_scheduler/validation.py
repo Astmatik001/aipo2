@@ -18,6 +18,8 @@ _CRON_FIELD_RE = re.compile(r"^(\*|\d{1,2})(/\d{1,2})?$")
 # Inclusive (low, high) bounds for minute, hour, day-of-month, month, dow.
 _CRON_BOUNDS = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 6))
 
+MAX_REASON_LENGTH = 500
+
 
 def validate_report_id(value: str) -> str:
     """Validate a report identifier such as ``monthly-sales``."""
@@ -97,3 +99,24 @@ def cron_matches(expr: str, moment: datetime) -> bool:
         if value not in _parse_field(field, _CRON_BOUNDS[index]):
             return False
     return True
+
+
+def validate_reason(value: str | None) -> str | None:
+    """Validate an optional cancellation reason and return it normalised.
+
+    ``None`` and blank strings are normalised to ``None`` so the stored
+    value is unambiguous.  Leading and trailing whitespace is trimmed;
+    inner whitespace (including newlines) is preserved.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValidationError("reason must be a string")
+    candidate = value.strip()
+    if not candidate:
+        return None
+    if len(candidate) > MAX_REASON_LENGTH:
+        raise ValidationError(
+            f"reason is longer than {MAX_REASON_LENGTH} characters"
+        )
+    return candidate

@@ -6,9 +6,15 @@ from datetime import datetime, timezone
 from typing import Callable, Iterable
 from uuid import uuid4
 
-from .errors import ScheduleNotFoundError, ValidationError
+from .errors import ScheduleAlreadyExecutedError, ScheduleNotFoundError, ValidationError
 from .models import Schedule, ScheduleStatus
-from .validation import cron_matches, validate_cron, validate_email, validate_report_id
+from .validation import (
+    cron_matches,
+    validate_cron,
+    validate_email,
+    validate_reason,
+    validate_report_id,
+)
 
 Clock = Callable[[], datetime]
 IdFactory = Callable[[], str]
@@ -53,6 +59,31 @@ class ReportScheduler:
             created_at=self._clock(),
         )
         self._schedules[schedule.id] = schedule
+        return schedule
+
+    def cancel(self, schedule_id: str, reason: str | None = None) -> Schedule:
+        """Cancel a schedule that has not been executed yet.
+
+        Cancelling is idempotent: cancelling an already cancelled schedule
+        returns it unchanged so the original audit trail (timestamp and
+        reason) is never overwritten.
+        """
+        schedule = self.get(schedule_id)
+
+        if schedule.status is ScheduleStatus.EXECUTED:
+            raise ScheduleAlreadyExecutedError(
+                f"schedule {schedule_id!r} has already been executed"
+            )
+        if schedule.status is ScheduleStatus.CANCELLED:
+            return schedule
+
+        # Validate before mutating so a rejected reason leaves the schedule
+        # untouched instead of half-cancelled.
+        normalised_reason = validate_reason(reason)
+
+        schedule.status = ScheduleStatus.CANCELLED
+        schedule.cancelled_at = self._clock()
+        schedule.cancel_reason = normalised_reason
         return schedule
 
     def run_due(self, now: datetime | None = None) -> list[Schedule]:

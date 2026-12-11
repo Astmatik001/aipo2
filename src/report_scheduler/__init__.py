@@ -10,9 +10,17 @@ from .errors import (
 )
 from .models import Schedule, ScheduleStatus
 from .service import ReportScheduler, utcnow
-from .validation import cron_matches, validate_cron, validate_email, validate_report_id
+from .validation import (
+    MAX_REASON_LENGTH,
+    cron_matches,
+    validate_cron,
+    validate_email,
+    validate_reason,
+    validate_report_id,
+)
 
 __all__ = [
+    "MAX_REASON_LENGTH",
     "ReportScheduler",
     "Schedule",
     "ScheduleAlreadyExecutedError",
@@ -24,5 +32,6 @@ __all__ = [
     "utcnow",
     "validate_cron",
     "validate_email",
+    "validate_reason",
     "validate_report_id",
 ]

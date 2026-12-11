@@ -11,6 +11,7 @@ class ScheduleStatus(str, Enum):
     """Lifecycle of a single scheduled report."""
 
     ACTIVE = "active"
+    CANCELLED = "cancelled"
     EXECUTED = "executed"
 
 
@@ -25,7 +26,13 @@ class Schedule:
     created_at: datetime
     status: ScheduleStatus = ScheduleStatus.ACTIVE
     last_run_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    cancel_reason: str | None = None
 
     @property
     def is_active(self) -> bool:
         return self.status is ScheduleStatus.ACTIVE
+
+    @property
+    def is_cancelled(self) -> bool:
+        return self.status is ScheduleStatus.CANCELLED

@@ -4,7 +4,15 @@ from datetime import datetime, timezone
 
 import pytest
 
-from report_scheduler import ValidationError, cron_matches, validate_cron, validate_email, validate_report_id
+from report_scheduler import (
+    MAX_REASON_LENGTH,
+    ValidationError,
+    cron_matches,
+    validate_cron,
+    validate_email,
+    validate_reason,
+    validate_report_id,
+)
 
 
 @pytest.mark.parametrize(
@@ -92,3 +100,27 @@ def test_cron_matches_day_and_month() -> None:
     assert cron_matches("0 0 1 3 *", moment)
     assert not cron_matches("0 0 2 3 *", moment)
     assert not cron_matches("0 0 1 4 *", moment)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("   \t\n  ", None),
+        ("  client opted out  ", "client opted out"),
+        ("line one\nline two", "line one\nline two"),
+        ("x" * MAX_REASON_LENGTH, "x" * MAX_REASON_LENGTH),
+    ],
+)
+def test_validate_reason_normalises(raw: str | None, expected: str | None) -> None:
+    assert validate_reason(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "raw",
+    ["x" * (MAX_REASON_LENGTH + 1), 42, object()],
+)
+def test_validate_reason_rejects_invalid(raw: object) -> None:
+    with pytest.raises(ValidationError):
+        validate_reason(raw)  # type: ignore[arg-type]
