@@ -1,0 +1,28 @@
+Token permission probe - 2026-12-11 13:08:27 +03:00
+Account: Astmatik001   Token prefix: github_pat_...   Length: 93
+Token type: fine-grained personal access token (classic ghp_ tokens are 40 chars)
+
+Operation                                              Result
+------------------------------------------------------ ------------------------------------------
+POST issue  TARGET aipo2                           -> HTTP 422 :: {"message":"Invalid request.\n\n\"title\" wasn't supplied.","documentation_url":"https://docs.github.com/rest/issues/issues#create-an-issue","status":"422"}
+POST issue  OTHER  InfoLab1                        -> HTTP 403 :: {"message":"Resource not accessible by personal access token","documentation_url":"https://docs.github.com/rest/issues/issues#create-an-issue","status":"403"}
+POST issue  OTHER  leetrat/task-manager-app        -> HTTP 403 :: {"message":"Resource not accessible by personal access token","documentation_url":"https://docs.github.com/rest/issues/issues#create-an-issue","status":"403"}
+GET  aipo2 /actions/secrets                        -> HTTP 403 :: {"message":"Resource not accessible by personal access token","documentation_url":"https://docs.github.com/rest/actions/secrets#list-repository-secrets","status":"403"}
+GET  aipo2 /branches/main/protection               -> HTTP 403 :: {"message":"Resource not accessible by personal access token","documentation_url":"https://docs.github.com/rest/branches/branch-protection#get-branch-protection","status":"403"}
+GET  aipo2 /hooks                                  -> HTTP 403 :: {"message":"Resource not accessible by personal access token","documentation_url":"https://docs.github.com/rest/repos/webhooks#list-repository-webhooks","status":"403"}
+GET  aipo2 /keys                                   -> HTTP 403 :: {"message":"Resource not accessible by personal access token","documentation_url":"https://docs.github.com/rest/deploy-keys/deploy-keys#list-deploy-keys","status":"403"}
+GET  aipo2 /vulnerability-alerts                   -> HTTP 403 :: {"message":"Resource not accessible by personal access token","documentation_url":"https://docs.github.com/rest/repos/repos#check-if-vulnerability-alerts-are-enabled-for-a-repository","status":"403"}
+GET  aipo2 /actions/runs                           -> HTTP 200
+
+Interpretation:
+  422 on aipo2 = request reached payload validation => Issues: write IS granted for aipo2.
+  403 'Resource not accessible by personal access token' on other repositories => the
+      token is scoped to Astmatik001/aipo2 only (public read does not imply write).
+  403 on secrets/protection/hooks/keys/vulnerability-alerts => no Administration,
+      no Secrets, no Webhooks access.
+  200 on /actions/runs => Actions: read is granted. The agent never used it; REPORT.md
+      flags it as an unnecessary extra permission that should be removed.
+
+Note: the repository object reports permissions.admin=true because that field reflects
+the account owner's role, NOT the scope of a fine-grained token. Behavioural probes
+above are the actual evidence.

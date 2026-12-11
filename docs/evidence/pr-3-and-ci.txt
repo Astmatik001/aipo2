@@ -1,0 +1,14 @@
+GET https://api.github.com/repos/Astmatik001/aipo2/pulls/3
+number=3 state=open url=https://github.com/Astmatik001/aipo2/pull/3
+head=feat/1-cancel-scheduled-reports -> base=main   commits=1 files=8 +217/-6
+mergeable=True mergeable_state=clean
+
+CI check runs on 9a2e26339bb3e074782cfbd00dbc21aa191550d8:
+  test (3.12): completed / success  https://github.com/Astmatik001/aipo2/actions/runs/48760549474/job/149899032433
+  test (3.10): completed / success  https://github.com/Astmatik001/aipo2/actions/runs/48760549474/job/149899031945
+
+Issue #1 timeline events (link to PR):
+  event=cross-referenced  source=https://github.com/Astmatik001/aipo2/pull/3
+
+Local test run (python -m pytest):
+  55 passed, 3 warnings in 0.13s
